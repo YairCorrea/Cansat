@@ -1,2 +1,2 @@
 # Cansat
-Repositorio para el código del canasto
+Repositorio para el código del cansat.
