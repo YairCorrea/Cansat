@@ -21,40 +21,48 @@ void setup() {
   
   Serial.begin(115200);
 
-  EEPROM.begin(512);
-
+  //Reserves 4000 bytes. It should be enough for 4 to 8 seconds. FLIGHT DATA ONLY!
+  EEPROM.begin(4000);
+  Serial.println("Eeprom space allocated");
+  Serial.println("Starting");
+  if (!bmp.begin(BMP280_ADDR)) {
+    while(!Serial){
+    //Espera activa;
+    }  
+    //Dumps data into the serial.
     uint8_t recordCount = EEPROM_readCounter();
     float allData[recordCount * 7];
+    Serial.println(recordCount);
     EEPROM_readAllRecords(allData);
-    
-    for (uint16_t i = 0; i < recordCount * FLOATS_PER_RECORD; i++) {
+    Serial.println("Data:");
+    for (uint16_t i = 0; i < recordCount * 7; i++) {
         Serial.print(allData[i], 6);
         Serial.print(',');
     }
-    
-    Serial.println();
-
-  // Inicializar BMP280
-  if (!bmp.begin(BMP280_ADDR)) {
+    doNothing();
   } else {
     bmp.setSampling(Adafruit_BMP280::MODE_NORMAL,
                     Adafruit_BMP280::SAMPLING_X2,
                     Adafruit_BMP280::SAMPLING_X16,
                     Adafruit_BMP280::FILTER_X16,
                     Adafruit_BMP280::STANDBY_MS_500);
-  }
-
+  }    
+    Serial.println("Iniatilizing sensors");
   // Inicializar MPU9250
   magnitudes.setWire(&Wire);
   magnitudes.beginAccel();
+  Serial.println("READING");
 }
 
-long contador = 0;  // Contador de paquetes
+uint8_t contador = 1;  // Contador de paquetes
 long tiempo=0;
-int addr=0;
-
+int addr=1;
+void doNothing(){
+  delay(6942)
+  doNothing();
+}
 void loop() {
-    tiempo=milis();
+    tiempo=millis();
     magnitudes.accelUpdate();
     magnitudes.gyroUpdate();
     magnitudes.magUpdate();
@@ -63,19 +71,20 @@ void loop() {
     float temperature = bmp.readTemperature();       // °C
     float altitude = bmp.readAltitude(1013.25);      // m
 
-    addr +=EEPROM_writeAnything_onZero((float)contador);
-    
+    EEPROM_writeCounter(contador);
+    Serial.println(contador);
+    Serial.println("En eeprom:");
+    Serial.println((int)EEPROM_readCounter());
     //7 float data per iteration written.
     addr +=EEPROM_writeAnything(addr,(float)tiempo);
-    addr +=EEPROM_writeAnything(addr,magnitudes.accelX()); 
+    addr +=EEPROM_writeAnything(addr,magnitudes.accelX());
     addr +=EEPROM_writeAnything(addr,magnitudes.accelY()); 
     addr +=EEPROM_writeAnything(addr,magnitudes.accelZ());
     addr +=EEPROM_writeAnything(addr,pressure); 
     addr +=EEPROM_writeAnything(addr,temperature); 
     addr +=EEPROM_writeAnything(addr,altitude);
-
     contador++;
-    delay(50);
+    delay(100);
 }
 
 template <typename T>
@@ -84,6 +93,7 @@ int EEPROM_writeAnything(int address, const T& value) {
   for (unsigned int i = 0; i < sizeof(T); i++) {
     EEPROM.update(address++, *p++);
   }
+  EEPROM.commit();//Important if working on a mcu without true eeprom, such as rp2040. Otherwise it may not save.
   return sizeof(T);
 }
 
@@ -93,8 +103,8 @@ uint8_t EEPROM_readCounter() {
 
 void EEPROM_writeCounter(uint8_t count) {
   EEPROM.update(0, count);
+  EEPROM.commit(); //Important if working on a mcu without true eeprom, such as rp2040. Otherwise it may not save.
 }
-
 
 template <typename T>
 int EEPROM_readAnything(int address, T& value) {
@@ -107,10 +117,10 @@ int EEPROM_readAnything(int address, T& value) {
 
 void EEPROM_readAllRecords(float* buffer) {
   uint8_t count = EEPROM_readCounter();
-  int address = EEPROM_BASE;
+  int address = 1;
 
   for (uint8_t r = 0; r < count; r++) {
-    for (uint8_t i = 0; i < FLOATS_PER_RECORD; i++) {
+    for (uint8_t i = 0; i < 7; i++) {
       EEPROM.get(address, *buffer++);
       address += sizeof(float);
     }
