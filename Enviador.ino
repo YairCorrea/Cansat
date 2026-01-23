@@ -1,5 +1,8 @@
 #include <SPI.h>
 #include <LoRa.h>
+#include <Wire.h>
+#include <Adafruit_BMP280.h>
+#include <MPU9250_asukiaaa.h>
 
 // Pines definidos para RP2040 Zero con RA-02 SX1278
 #define LORA_CS   1   // NSS
@@ -10,9 +13,6 @@
 #define PIN_MISO  0
 #define PIN_MOSI  3
 #define PIN_SCK   2
-#include <Wire.h>
-#include <Adafruit_BMP280.h>
-#include <MPU9250_asukiaaa.h>
 
 // Pines I2C para RP2040 Zero
 #define SDA_PIN 8
